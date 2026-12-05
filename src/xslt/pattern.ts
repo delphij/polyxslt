@@ -74,8 +74,10 @@ function alternative(ast: Ast, src: string): Alternative {
       }
       if (!positional[i]) return true;
     }
+    const parent = parentOf(n);
+    if (!parent) return false;
     let set: Node[] = [];
-    axis(s.axis, parentOf(n) as Node, test, set);
+    axis(s.axis, parent, test, set);
     for (const p of ps) set = filter(set, p, e);
     return set.includes(n);
   };

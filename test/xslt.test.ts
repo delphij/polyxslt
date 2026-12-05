@@ -277,3 +277,14 @@ test('xsl:copy-of omits xmlns declarations in html output', () => {
   expect(div?.getAttribute('xmlns')).toBeNull();
   expect([...(div?.attributes ?? [])].map((a) => a.name)).toEqual(['class']);
 });
+
+test('positional pattern on a detached element does not throw', () => {
+  const s = parse(
+    `<xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform">` +
+      `<xsl:template match="item[1]">matched</xsl:template>` +
+      `</xsl:stylesheet>`,
+  );
+  const el = document.implementation.createDocument(null, null).createElement('item');
+  el.textContent = 'fallback';
+  expect(transform(s, el).textContent).toBe('fallback');
+});
