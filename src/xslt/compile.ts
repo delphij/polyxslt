@@ -400,6 +400,18 @@ function nameAvts(el: Element): [Avt, Avt | undefined] {
   return [avt(attr(el, 'name'), resolver(el)), ns === null ? undefined : avt(ns, resolver(el))];
 }
 
+function resolveName(
+  n: string,
+  ns: Avt | undefined,
+  x: X,
+  resolve: Resolver,
+  dflt: string | null = null,
+): [string | null, string] {
+  const uri = ns ? ns(x) || null : expand(n, resolve, dflt)[0];
+  const c = !uri ? n.indexOf(':') : -1;
+  return [uri, c > 0 ? n.slice(c + 1) : n];
+}
+
 instructions.set('element', (el) => {
   if (el.hasAttributeNS(null, 'use-attribute-sets'))
     throw new XSLTError(Code.Unsupported, 'use-attribute-sets');
@@ -408,8 +420,8 @@ instructions.set('element', (el) => {
   const dflt = el.lookupNamespaceURI(null);
   const b = body(el);
   return (x, out) => {
-    const n = name(x);
-    const e = element(x, out, ns ? ns(x) || null : expand(n, resolve, dflt)[0], n);
+    const [uri, qname] = resolveName(name(x), ns, x, resolve, dflt);
+    const e = element(x, out, uri, qname);
     b(x, e);
   };
 });
@@ -421,14 +433,14 @@ instructions.set('attribute', (el) => {
   return (x, out) => {
     const n = name(x);
     if (n === 'xmlns' || n.startsWith('xmlns:')) throw new XSLTError(Code.BadName, n);
-    const uri = ns ? ns(x) || null : expand(n, resolve)[0];
+    const [uri, qname] = resolveName(n, ns, x, resolve);
     const value = fragment(b, x).textContent ?? '';
     if (out.nodeType !== 1) return;
-    if (out.hasChildNodes()) throw new XSLTError(Code.AttributeAfterChildren, n);
+    if (out.hasChildNodes()) throw new XSLTError(Code.AttributeAfterChildren, qname);
     try {
-      setAttribute(x.r, out as Element, uri, n, value);
+      setAttribute(x.r, out as Element, uri, qname, value);
     } catch {
-      throw new XSLTError(Code.BadName, n);
+      throw new XSLTError(Code.BadName, qname);
     }
   };
 });

@@ -334,3 +334,16 @@ test('rejects duplicate global variables and falls back on non-numeric template 
   );
   expect(transform(s2, a).textContent).toBe('high');
 });
+
+test('xsl:element and xsl:attribute strip prefix when namespace is empty', () => {
+  const s = sheet(
+    `<xsl:element name="p:box" namespace="">` +
+      `<xsl:attribute name="p:id" namespace="">1</xsl:attribute>` +
+      `</xsl:element>`,
+    `<xsl:output method="xml"/>`,
+  );
+  const el = transform(s, source).firstElementChild;
+  expect(el?.namespaceURI).toBeNull();
+  expect(el?.nodeName).toBe('box');
+  expect(el?.getAttributeNS(null, 'id')).toBe('1');
+});
