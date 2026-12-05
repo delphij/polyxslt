@@ -310,3 +310,27 @@ test('id() reflects DOM mutations across transforms and finds a detached root el
   detached.textContent = 'root';
   expect(transform(s, detached).textContent).toBe('id:root');
 });
+
+test('rejects duplicate global variables and falls back on non-numeric template priority', () => {
+  const dup = sheet('', `<xsl:variable name="a" select="1"/><xsl:variable name="a" select="2"/>`);
+  expect(code(() => compileStylesheet(dup))).toBe(Code.Redefinition);
+
+  // Non-numeric priority falls back to the pattern's default priority (0 for `a`), beating
+  // `*` (-0.5) and losing to an explicit higher priority (1).
+  const a = source.documentElement.firstElementChild as Element;
+  const s1 = parse(
+    `<xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform">` +
+      `<xsl:template match="a" priority="abc">default</xsl:template>` +
+      `<xsl:template match="*">wild</xsl:template>` +
+      `</xsl:stylesheet>`,
+  );
+  expect(transform(s1, a).textContent).toBe('default');
+
+  const s2 = parse(
+    `<xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform">` +
+      `<xsl:template match="a" priority="1">high</xsl:template>` +
+      `<xsl:template match="a" priority="abc">default</xsl:template>` +
+      `</xsl:stylesheet>`,
+  );
+  expect(transform(s2, a).textContent).toBe('high');
+});

@@ -460,15 +460,19 @@ export function compileStylesheet(doc: Document): Stylesheet {
         }
         const b = body(el);
         const priority = el.getAttribute('priority');
+        const explicit = priority === null ? Number.NaN : toNum(priority);
         for (const alt of compilePattern(match, resolver(el))) {
-          const pr = priority === null ? alt.pr : toNum(priority);
+          const pr = Number.isNaN(explicit) ? alt.pr : explicit;
           rules.push({ m: alt.m, pr, i, b, ...(alt.key ? { key: alt.key } : {}) } as Rule);
         }
         return;
       }
-      case 'variable':
-        globals.set(expandedName(attr(el, 'name'), resolver(el)), variableValue(el));
+      case 'variable': {
+        const k = expandedName(attr(el, 'name'), resolver(el));
+        if (globals.has(k)) throw new XSLTError(Code.Redefinition, k);
+        globals.set(k, variableValue(el));
         return;
+      }
       case 'output': {
         const m = el.getAttribute('method');
         if (m !== null) output.method = m;
