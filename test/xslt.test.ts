@@ -102,6 +102,12 @@ describe('XSLTProcessor', () => {
     expect(h?.documentElement.namespaceURI).toBe('http://www.w3.org/1999/xhtml');
     expect(h?.body.textContent).toContain('h');
 
+    p.importStylesheet(style('html', '<h1>title</h1><p>body</p>'));
+    const fragDoc = p.transformToDocument(source);
+    expect(fragDoc?.documentElement.localName).toBe('html');
+    expect(fragDoc?.body.querySelector('h1')?.textContent).toBe('title');
+    expect(fragDoc?.body.querySelector('p')?.textContent).toBe('body');
+
     p.importStylesheet(style('xml', '<r><x/></r>'));
     const x = p.transformToDocument(source);
     expect(x?.documentElement.localName).toBe('r');

@@ -111,6 +111,10 @@ async function main(script: Element | null): Promise<void> {
     root = document.createElementNS(XHTML_NS, 'html');
     const body = root.appendChild(document.createElementNS(XHTML_NS, 'body'));
     body.appendChild(document.createElementNS(XHTML_NS, 'pre')).textContent = fragment.textContent;
+  } else if (method === 'html' && (root.namespaceURI !== XHTML_NS || root.localName !== 'html')) {
+    root = document.createElementNS(XHTML_NS, 'html');
+    root.appendChild(document.createElementNS(XHTML_NS, 'head'));
+    root.appendChild(document.createElementNS(XHTML_NS, 'body')).append(fragment);
   }
 
   // Scripts would start as soon as they are inserted, external ones without keeping their

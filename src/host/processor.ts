@@ -52,8 +52,13 @@ export class XSLTProcessor {
         const pre = html.createElementNS(XHTML_NS, 'pre');
         pre.append(fragment);
         html.body.append(pre);
-      } else if (fragment.firstElementChild) {
-        html.replaceChild(fragment.firstElementChild, html.documentElement);
+      } else {
+        const first = fragment.firstElementChild;
+        if (first && first.namespaceURI === XHTML_NS && first.localName === 'html') {
+          html.replaceChild(first, html.documentElement);
+        } else {
+          html.body.append(fragment);
+        }
       }
       return html;
     } catch (e) {
