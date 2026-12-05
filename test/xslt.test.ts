@@ -183,6 +183,64 @@ describe('strict mode', () => {
     expect(f.querySelector('script')).not.toBeNull();
     expect(f.querySelector('a')?.getAttribute('href')).toBe('javascript:alert(1)');
   });
+
+  const svgData = 'data:image/svg+xml;base64,PHN2Zy8+';
+
+  test('allows data:image/svg+xml only in image contexts', () => {
+    const svgSheet = sheet(
+      `<html><head>` +
+        `<link rel="icon" href="${svgData}"/>` +
+        `<link rel="shortcut icon" href="${svgData}"/>` +
+        `<link rel="shortcut&#xA0;icon" href="${svgData}"/>` +
+        `<link rel="stylesheet" href="${svgData}"/>` +
+        `<link rel="icon stylesheet" href="${svgData}"/>` +
+        `</head><body>` +
+        `<img src="${svgData}"/>` +
+        `<input type="image" src="${svgData}"/>` +
+        `<video poster="${svgData}"/>` +
+        `<a href="${svgData}">svg</a>` +
+        `<svg xmlns:xlink="http://www.w3.org/1999/xlink">` +
+        `<use href="${svgData}"/><use xlink:href="${svgData}"/><use href="#icon"/>` +
+        `<image href="${svgData}"/><feImage href="${svgData}"/><path d="M0 0"/></svg>` +
+        `</body></html>`,
+    );
+    const f = transform(svgSheet, data, { strict: true });
+    expect([...f.querySelectorAll('link')].map((l) => l.getAttribute('href'))).toEqual([
+      svgData,
+      svgData,
+      null,
+      null,
+      null,
+    ]);
+    expect(f.querySelector('img')?.getAttribute('src')).toBe(svgData);
+    expect(f.querySelector('input')?.getAttribute('src')).toBe(svgData);
+    expect(f.querySelector('video')?.getAttribute('poster')).toBe(svgData);
+    expect(f.querySelector('a')?.getAttribute('href')).toBeNull();
+    const uses = [...f.querySelectorAll('use')].map((u) => [
+      u.getAttribute('href'),
+      u.getAttributeNS('http://www.w3.org/1999/xlink', 'href'),
+    ]);
+    expect(uses).toEqual([
+      [null, null],
+      [null, null],
+      ['#icon', null],
+    ]);
+    expect(f.querySelector('image')?.getAttribute('href')).toBe(svgData);
+    expect(f.querySelector('feImage')?.getAttribute('href')).toBe(svgData);
+    expect(f.querySelector('path')).not.toBeNull();
+  });
+
+  test('ignores namespaced rel when checking link[rel=icon]', () => {
+    const nsLinkSheet = sheet(
+      `<link xmlns="http://www.w3.org/1999/xhtml" href="${svgData}">` +
+        `<xsl:attribute name="rel" namespace="urn:x">icon</xsl:attribute>` +
+        `<xsl:attribute name="rel">stylesheet</xsl:attribute></link>`,
+      `<xsl:output method="xml"/>`,
+    );
+    expect(
+      transform(nsLinkSheet, data, { strict: true }).querySelector('link')?.getAttribute('href'),
+    ).toBeNull();
+  });
 });
 
 test('the result node limit', () => {
