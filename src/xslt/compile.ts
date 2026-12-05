@@ -325,7 +325,9 @@ function copyNode(n: Node, x: X, out: Node): void {
         e.namespaceURI,
         e.prefix ? `${e.prefix}:${e.localName}` : e.localName,
       );
-      for (const a of e.attributes) setAttribute(x.r, copy, a.namespaceURI, a.name, a.value);
+      for (const a of e.attributes) {
+        if (a.namespaceURI !== XMLNS) setAttribute(x.r, copy, a.namespaceURI, a.name, a.value);
+      }
       copyChildren(e, x, copy);
       return;
     }

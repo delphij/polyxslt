@@ -52,6 +52,7 @@ matter where such whitespace is rendered, for example between elements styled as
 | Order of `preceding` from an attribute | the result is not always in document order | document order | libxslt defect; the node-set itself is the same |
 | Very small number literals | `5e-324` evaluates to 0 | parsed as a double | libxslt's own number parser underflows |
 | Namespace declarations in html output | written as `xmlns:p` attributes, which an HTML parser keeps as ordinary attributes | not produced | they have no effect on the page |
+| Unused namespace declarations in xml output | copied onto literal and `xsl:copy-of` elements | omitted; only namespaces used by element or attribute names are kept | DOM has no namespace nodes; affects only QNames inside text/attribute values |
 | Namespaced attribute whose prefix is in use | libxslt picks another prefix, such as `n_1` | the prefix is kept | rare |
 | Encoding declaration in html output | a `<head>` without one gets `<meta charset>` with the output encoding | not added | the result is a DOM tree, not bytes; the element would declare nothing |
 | Other HTML parser corrections | misnested `<p>`, text inside tables and similar cases are rearranged by the parser | not reproduced | only the corrections listed above are reproduced |

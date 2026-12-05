@@ -261,3 +261,19 @@ test('the result node limit', () => {
   expect(transform(s, source, { maxNodes: 100 }).childNodes.length).toBeGreaterThan(0);
   expect(code(() => transform(s, source, { maxNodes: 3 }))).toBe(Code.Limit);
 });
+
+test('xsl:copy-of omits xmlns declarations in html output', () => {
+  const atom = parse(
+    `<entry xmlns="http://www.w3.org/2005/Atom">` +
+      `<content type="xhtml"><div xmlns="http://www.w3.org/1999/xhtml" class="body"><p>hi</p></div></content>` +
+      `</entry>`,
+  );
+  const s = sheet(
+    `<html><body><xsl:copy-of select="/*/*/*"/></body></html>`,
+    `<xsl:output method="html"/>`,
+  );
+  const div = transform(s, atom).querySelector('div');
+  expect(div?.getAttribute('class')).toBe('body');
+  expect(div?.getAttribute('xmlns')).toBeNull();
+  expect([...(div?.attributes ?? [])].map((a) => a.name)).toEqual(['class']);
+});
