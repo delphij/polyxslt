@@ -241,6 +241,17 @@ describe('strict mode', () => {
       transform(nsLinkSheet, data, { strict: true }).querySelector('link')?.getAttribute('href'),
     ).toBeNull();
   });
+
+  test('strips case-variant http-equiv in xml output', () => {
+    const xmlSheet = sheet(
+      `<doc><meta HTTP-EQUIV="refresh" content="0"/>` +
+        `<meta name="viewport" content="width=device-width"/></doc>`,
+      `<xsl:output method="xml"/>`,
+    );
+    const f = transform(xmlSheet, data, { strict: true });
+    expect(f.querySelectorAll('meta')).toHaveLength(1);
+    expect(f.querySelector('meta')?.getAttribute('name')).toBe('viewport');
+  });
 });
 
 test('the result node limit', () => {

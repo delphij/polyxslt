@@ -76,7 +76,10 @@ export function clean(root: ParentNode): void {
     // Content parsed into a <template> is not reached by querySelectorAll.
     const content = (e as HTMLTemplateElement).content;
     if (content?.nodeType === 11) clean(content);
-    if (ELEMENTS.has(name) || (name === 'meta' && e.hasAttribute('http-equiv'))) {
+    if (
+      ELEMENTS.has(name) ||
+      (name === 'meta' && [...e.attributes].some((a) => a.localName.toLowerCase() === 'http-equiv'))
+    ) {
       e.remove();
       continue;
     }
