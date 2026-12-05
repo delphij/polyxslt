@@ -1,5 +1,30 @@
 # Changelog
 
+## 1.1.1
+
+Bug fixes, spec conformance fixes, and strict-mode hardening.
+
+- In strict mode, `data:image/svg+xml` URLs are restricted to image contexts (`<img src>`,
+  `<image href>`, and similar) and `<meta http-equiv>` is matched case-insensitively.
+- Auto mode no longer stalls script execution on detached scripts or external `<script>`
+  elements that the browser will not execute (non-JavaScript `type`, `nomodule`, non-JS
+  `language` without `type`, or non-ASCII whitespace in `type`).
+- Under the html output method, results without an `<html>` root element are wrapped in
+  `<body>` (`<html><head/><body/></html>` in auto mode) instead of dropping sibling
+  elements after the first.
+- `XSLTProcessor.transformToDocument()` ignores whitespace-only text nodes around the root
+  element in XML output instead of failing and returning `null`.
+- `xsl:copy-of` skips `xmlns` declarations, avoiding spurious `xmlns` attributes in HTML
+  output.
+- `xsl:element` and `xsl:attribute` with an explicit empty `namespace=""` strip any prefix
+  from `name` instead of failing with `BadName`.
+- Duplicate top-level `xsl:variable` declarations are rejected with `Redefinition`, and
+  non-numeric `xsl:template` `priority` values fall back to the pattern's default priority.
+- Wildcard function names (such as `p:*()`) are rejected during XPath parsing with
+  `XPathSyntax` instead of failing at runtime.
+- `id()` invalidates its `xml:id` index across transforms and includes a detached root
+  element; positional match patterns no longer throw on detached nodes.
+
 ## 1.1.0
 
 Faster transformations; `pnpm bench` measures them (see CONTRIBUTING.md). With the
