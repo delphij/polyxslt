@@ -179,6 +179,9 @@ test('non-JS and removed external scripts do not stall script execution', async 
         '<xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform">' +
         '<xsl:template match="/"><html><body>' +
         '<script type="application/json" src="/unused.json"></script>' +
+        '<script nomodule="" src="/legacy.js"></script>' +
+        '<script language="vbscript" src="/legacy.vbs"></script>' +
+        '<script type="&#xA0;text/javascript" src="/nbsp.js"></script>' +
         '<script>document.getElementById("drop").remove();</script>' +
         '<script id="drop" src="/never.js"></script>' +
         '<script>window.done = true;</script>' +
