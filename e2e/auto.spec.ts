@@ -160,3 +160,32 @@ test('data-strict removes the scripts of the result', async ({ page }) => {
   expect(state).toEqual({ scripts: 0, order: undefined, dynamic: null });
   expect(errors).toEqual([]);
 });
+
+test('non-JS and removed external scripts do not stall script execution', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.route('**/scripts-edge.xml', (route) =>
+    route.fulfill({
+      contentType: 'application/xml',
+      body:
+        '<?xml version="1.0"?><doc>' +
+        '<script xmlns="http://www.w3.org/1999/xhtml" src="/dist/xslt-polyfill.min.js" data-stylesheet="/scripts-edge.xsl"></script>' +
+        '</doc>',
+    }),
+  );
+  await page.route('**/scripts-edge.xsl', (route) =>
+    route.fulfill({
+      contentType: 'application/xml',
+      body:
+        '<xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform">' +
+        '<xsl:template match="/"><html><body>' +
+        '<script type="application/json" src="/unused.json"></script>' +
+        '<script>document.getElementById("drop").remove();</script>' +
+        '<script id="drop" src="/never.js"></script>' +
+        '<script>window.done = true;</script>' +
+        '</body></html></xsl:template></xsl:stylesheet>',
+    }),
+  );
+  await page.goto('/scripts-edge.xml');
+  await expect.poll(() => page.evaluate(() => (window as { done?: boolean }).done)).toBe(true);
+  expect(errors).toEqual([]);
+});

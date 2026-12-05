@@ -71,15 +71,24 @@ function patchDocument(): void {
   };
 }
 
+const JS_MIME =
+  /^(?:text\/(?:javascript(?:1\.[0-5])?|ecmascript|jscript|livescript|x-(?:java|ecma)script)|application\/(?:x-)?(?:java|ecma)script)$/i;
+
+function isClassicScript(type: string | null): boolean {
+  const t = type?.trim() ?? '';
+  return !t || JS_MIME.test(t);
+}
+
 async function runScripts(scripts: [Element, string | null][]): Promise<void> {
   for (const [old, type] of scripts) {
+    if (!old.isConnected) continue;
     const s = old.cloneNode(true) as Element;
     if (type === null) s.removeAttribute('type');
     else s.setAttribute('type', type);
     // Scripts added through the DOM run asynchronously; wait for each external classic
     // script so that later scripts see what it defines.
     const wait =
-      s.hasAttribute('src') && !s.hasAttribute('async') && type !== 'module'
+      s.hasAttribute('src') && !s.hasAttribute('async') && isClassicScript(type)
         ? new Promise((resolve) => {
             s.addEventListener('load', resolve);
             s.addEventListener('error', resolve);
