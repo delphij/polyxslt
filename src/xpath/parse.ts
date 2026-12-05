@@ -227,6 +227,7 @@ export function parse(src: string, resolve: Resolver): Ast {
       return e;
     }
     // Function call; startsPrimary() has checked the shape.
+    if (t.v.endsWith(':*')) fail();
     i++;
     const args: Ast[] = [];
     if (!is(')')) {

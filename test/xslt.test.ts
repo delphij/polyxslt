@@ -347,3 +347,12 @@ test('xsl:element and xsl:attribute strip prefix when namespace is empty', () =>
   expect(el?.nodeName).toBe('box');
   expect(el?.getAttributeNS(null, 'id')).toBe('1');
 });
+
+test('wildcard function name is rejected as an XPath syntax error', () => {
+  const s = parse(
+    `<xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform" xmlns:p="urn:p">` +
+      `<xsl:template match="/"><xsl:value-of select="p:*()"/></xsl:template>` +
+      `</xsl:stylesheet>`,
+  );
+  expect(code(() => compileStylesheet(s))).toBe(Code.XPathSyntax);
+});
