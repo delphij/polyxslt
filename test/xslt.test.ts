@@ -107,6 +107,11 @@ describe('XSLTProcessor', () => {
     expect(x?.documentElement.localName).toBe('r');
     expect(x?.documentElement.namespaceURI).toBeNull();
 
+    p.importStylesheet(
+      style('xml', '<xsl:text>  </xsl:text><r><x/></r><xsl:text>&#10;</xsl:text>'),
+    );
+    expect(p.transformToDocument(source)?.documentElement.localName).toBe('r');
+
     p.importStylesheet(style('text', 'plain'));
     expect(p.transformToDocument(source)?.body.textContent).toBe('plain');
   });

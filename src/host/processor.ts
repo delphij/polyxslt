@@ -1,5 +1,6 @@
 // An XSLTProcessor with the interface browsers provide, for browsers that no longer do.
 import { XHTML_NS } from '../out/finish.js';
+import { isBlank } from '../xpath/value.js';
 import { compileStylesheet } from '../xslt/compile.js';
 import type { Stylesheet } from '../xslt/runtime.js';
 import { type Result, run } from '../xslt/transform.js';
@@ -40,7 +41,11 @@ export class XSLTProcessor {
       const { fragment, method } = this.#run(source, html);
       if (method === 'xml') {
         const xml = document.implementation.createDocument(null, null);
-        xml.appendChild(xml.importNode(fragment, true));
+        for (const n of fragment.childNodes) {
+          if (n.nodeType !== 3 || !isBlank(n.nodeValue ?? '')) {
+            xml.appendChild(xml.importNode(n, true));
+          }
+        }
         return xml;
       }
       if (method === 'text') {
