@@ -288,3 +288,25 @@ test('positional pattern on a detached element does not throw', () => {
   el.textContent = 'fallback';
   expect(transform(s, el).textContent).toBe('fallback');
 });
+
+test('id() reflects DOM mutations across transforms and finds a detached root element', () => {
+  const s = compileStylesheet(
+    parse(
+      `<xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform">` +
+        `<xsl:template match="/ | item"><xsl:value-of select="concat('id:', id('x'))"/></xsl:template>` +
+        `</xsl:stylesheet>`,
+    ),
+  );
+  const doc = parse(`<doc><a xml:id="x">before</a></doc>`);
+  expect(transform(s, doc).textContent).toBe('id:before');
+  const b = doc.createElement('b');
+  b.setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:id', 'x');
+  b.textContent = 'after';
+  doc.documentElement.replaceChildren(b);
+  expect(transform(s, doc).textContent).toBe('id:after');
+
+  const detached = doc.createElement('item');
+  detached.setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:id', 'x');
+  detached.textContent = 'root';
+  expect(transform(s, detached).textContent).toBe('id:root');
+});

@@ -151,7 +151,7 @@ export function axis(a: Axis, n: Node, test: Test, out: Node[]): void {
 // Document order positions of every node of a tree, including attributes, computed once
 // per tree and generation.  compareDocumentPosition is used for small sets; on large ones
 // it is far slower, as engines may walk sibling lists for each comparison.
-let generation = 0;
+export let generation = 0;
 const orders = new WeakMap<Node, { g: number; m: Map<Node, number> }>();
 
 /** Called when documents may have changed: at the start of each transformation. */

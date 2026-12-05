@@ -1,5 +1,5 @@
 // The XPath 1.0 core function library (XPath 1.0 §4).
-import { parentOf, rootOf, sortUnique } from './axes.js';
+import { generation, parentOf, rootOf, sortUnique } from './axes.js';
 import type { Context, FnDef } from './compile.js';
 import { XML_NS } from './parse.js';
 import { type NodeSet, nodeSet, stringValue, toBool, toNum, toStr, type Value } from './value.js';
@@ -21,23 +21,25 @@ function nameOf(n: Node | undefined, local: boolean): string {
   return local || !e.prefix ? e.localName : `${e.prefix}:${e.localName}`;
 }
 
-// Elements by xml:id, per document.  Attributes declared as ID in a DTD are not visible
-// through the DOM and are not supported.
-const ids = new WeakMap<Node, Map<string, Element>>();
+// Elements by xml:id, per document and generation.  Attributes declared as ID in a DTD
+// are not visible through the DOM and are not supported.
+const ids = new WeakMap<Node, { g: number; m: Map<string, Element> }>();
 
 function idIndex(root: Node): Map<string, Element> {
-  let m = ids.get(root);
-  if (!m) {
-    const index = new Map<string, Element>();
+  let entry = ids.get(root);
+  if (!entry || entry.g !== generation) {
+    const m = new Map<string, Element>();
+    const add = (e: Element) => {
+      const v = e.getAttributeNS(XML_NS, 'id');
+      if (v !== null && !m.has(v)) m.set(v, e);
+    };
+    if (root.nodeType === 1) add(root as Element);
     const walker = (root.ownerDocument ?? (root as Document)).createTreeWalker(root, 1);
-    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-      const id = (n as Element).getAttributeNS(XML_NS, 'id');
-      if (id !== null && !index.has(id)) index.set(id, n as Element);
-    }
-    ids.set(root, index);
-    m = index;
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) add(n as Element);
+    entry = { g: generation, m };
+    ids.set(root, entry);
   }
-  return m;
+  return entry.m;
 }
 
 function id(c: Context, [v]: Value[]): NodeSet {
