@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.2
+
+Bug fixes in auto-mode script type matching.
+
+- Auto mode matches JavaScript MIME types in linear time; a long run of ASCII whitespace
+  inside a `<script type>` attribute no longer causes quadratic regular expression
+  backtracking.
+- Auto mode no longer stalls script execution on external `<script>` elements with a
+  whitespace-only `type` attribute or a `language` attribute with trailing ASCII
+  whitespace, matching Chromium, Firefox, and WebKit.
+
 ## 1.1.1
 
 Bug fixes, spec conformance fixes, and strict-mode hardening.
