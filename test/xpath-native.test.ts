@@ -2,7 +2,7 @@
 // expressions stay within what both implement the same way: no variables, no namespaces,
 // no number-to-string conversion, and no axis after an attribute step (where libxslt, and
 // therefore this implementation, departs from the specification).
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { expect, test } from 'vitest';
 import { evaluate } from '../src/xpath/index';
 import { nodeSet } from '../src/xpath/value';
@@ -111,8 +111,8 @@ const forms: [(p: string) => string, number][] = [
   [(p) => `string(${p})`, R.STRING_TYPE],
 ];
 
-test('agrees with document.evaluate', () => {
-  fc.assert(
+test('agrees with document.evaluate', async () => {
+  await fc.assert(
     fc.property(path, fc.integer({ min: 0, max: forms.length - 1 }), (p, f) => {
       const [wrap, type] = forms[f] as [(p: string) => string, number];
       // The first attribute of @* depends on attribute order.

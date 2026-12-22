@@ -1,6 +1,6 @@
 // Robustness: malformed and unusual input may only produce a result or an XSLTError, never
 // another exception.  FUZZ_RUNS raises the number of runs for longer local sessions.
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { expect, test } from 'vitest';
 import { XSLTError } from '../src/errors';
 import { evaluate } from '../src/xpath/index';
@@ -42,8 +42,8 @@ const TOKENS = [
 
 test(
   'XPath: token sequences',
-  () => {
-    fc.assert(
+  async () => {
+    await fc.assert(
       fc.property(fc.array(fc.constantFrom(...TOKENS), { maxLength: 14 }), (toks) => {
         expect(allowed(() => evaluate(toks.join(''), doc, { resolve: () => 'urn:p' }))).toBe(true);
       }),
@@ -55,8 +55,8 @@ test(
 
 test(
   'XPath: arbitrary strings',
-  () => {
-    fc.assert(
+  async () => {
+    await fc.assert(
       fc.property(fc.string({ unit: 'binary', maxLength: 30 }), (s) => {
         expect(allowed(() => evaluate(s, doc))).toBe(true);
       }),
@@ -109,8 +109,8 @@ const mutation = fc.record({
 
 test(
   'XSLT: mutated stylesheets',
-  () => {
-    fc.assert(
+  async () => {
+    await fc.assert(
       fc.property(mutation, (m) => {
         const src = sheets[m.sheet % sheets.length] as string;
         const at = m.at % src.length;
