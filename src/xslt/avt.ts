@@ -8,6 +8,8 @@ export type Avt = (x: X) => string;
 
 // A doubled brace, an expression in braces (in which a quoted string may hold a brace), a
 // brace that is neither, or literal text.
+// Matching stays linear only because avt() throws at the first lone brace: going on would scan
+// to the end of the string again for every unclosed one.
 const PART = /\{\{|\}\}|\{((?:[^}"']|"[^"]*"|'[^']*')*)\}|[{}]|[^{}]+/g;
 
 export function avt(s: string, resolve: Resolver): Avt {

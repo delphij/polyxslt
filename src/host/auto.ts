@@ -71,14 +71,17 @@ function patchDocument(): void {
   };
 }
 
+// A JavaScript MIME type essence within ASCII whitespace (HTML "prepare the script element").
+// Trimming the string first with `[...]+$` would take quadratic time on a long inner run of
+// whitespace.
 const JS_MIME =
-  /^(?:text\/(?:javascript(?:1\.[0-5])?|ecmascript|jscript|livescript|x-(?:java|ecma)script)|application\/(?:x-)?(?:java|ecma)script)$/i;
+  /^[\t\n\f\r ]*(?:text\/(?:javascript(?:1\.[0-5])?|ecmascript|jscript|livescript|x-(?:java|ecma)script)|application\/(?:x-)?(?:java|ecma)script)[\t\n\f\r ]*$/i;
 
 function isClassicScript(s: Element, type: string | null): boolean {
   if (s.hasAttribute('nomodule')) return false;
-  const lang = type === null ? s.getAttribute('language') : null;
-  const t = (type ?? (lang ? `text/${lang}` : '')).replace(/^[\t\n\f\r ]+|[\t\n\f\r ]+$/g, '');
-  return !t || JS_MIME.test(t);
+  if (type !== null) return !type || JS_MIME.test(type);
+  const lang = s.getAttribute('language');
+  return !lang || (!/[\t\n\f\r ]$/.test(lang) && JS_MIME.test(`text/${lang}`));
 }
 
 async function runScripts(scripts: [Element, string | null][]): Promise<void> {

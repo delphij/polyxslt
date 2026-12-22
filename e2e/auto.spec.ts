@@ -192,3 +192,96 @@ test('non-JS and removed external scripts do not stall script execution', async 
   await expect.poll(() => page.evaluate(() => (window as { done?: boolean }).done)).toBe(true);
   expect(errors).toEqual([]);
 });
+
+test('a long run of whitespace in a script type does not block the page', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.route('**/scripts-type.xml', (route) =>
+    route.fulfill({
+      contentType: 'application/xml',
+      body:
+        '<?xml version="1.0"?><doc>' +
+        '<script xmlns="http://www.w3.org/1999/xhtml" src="/dist/xslt-polyfill.min.js" data-stylesheet="/scripts-type.xsl"></script>' +
+        '</doc>',
+    }),
+  );
+  // Matching in quadratic time takes over a minute on a run of this length.
+  await page.route('**/scripts-type.xsl', (route) =>
+    route.fulfill({
+      contentType: 'application/xml',
+      body:
+        '<xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform">' +
+        '<xsl:template match="/"><html><body>' +
+        `<script type="text/javascript${' '.repeat(300_000)}x" src="/unused.js"></script>` +
+        `<script type="${' '.repeat(300_000)}x" src="/unused-leading.js"></script>` +
+        `<script type="${' '.repeat(300_000)}" src="/unused-spaces.js"></script>` +
+        '<script>window.done = true;</script>' +
+        '</body></html></xsl:template></xsl:stylesheet>',
+    }),
+  );
+  await page.goto('/scripts-type.xml');
+  await expect.poll(() => page.evaluate(() => (window as { done?: boolean }).done)).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('classic script types with ASCII whitespace match the HTML spec', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.route('**/scripts-ws.xml', (route) =>
+    route.fulfill({
+      contentType: 'application/xml',
+      body:
+        '<?xml version="1.0"?><doc>' +
+        '<script xmlns="http://www.w3.org/1999/xhtml" src="/dist/xslt-polyfill.min.js" data-stylesheet="/scripts-ws.xsl"></script>' +
+        '</doc>',
+    }),
+  );
+  for (const [name, marker] of [
+    ['ext-empty.js', 'empty'],
+    ['ext-padded.js', 'padded'],
+    ['ext-lang-empty.js', 'lang-empty'],
+    ['ext-lang.js', 'lang'],
+  ] as const) {
+    await page.route(`**/${name}`, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      await route.fulfill({
+        contentType: 'application/javascript',
+        body: `window.order.push(${JSON.stringify(marker)});`,
+      });
+    });
+  }
+  await page.route('**/scripts-ws.xsl', (route) =>
+    route.fulfill({
+      contentType: 'application/xml',
+      body:
+        '<xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform">' +
+        '<xsl:template match="/"><html><body>' +
+        '<script>window.order = [];</script>' +
+        '<script type="" src="/ext-empty.js"></script>' +
+        '<script>window.order.push("after-empty");</script>' +
+        '<script type=" &#x9;text/javascript&#xA; " src="/ext-padded.js"></script>' +
+        '<script>window.order.push("after-padded");</script>' +
+        '<script language="" src="/ext-lang-empty.js"></script>' +
+        '<script>window.order.push("after-lang-empty");</script>' +
+        '<script language="javascript" src="/ext-lang.js"></script>' +
+        '<script>window.order.push("after-lang");</script>' +
+        '<script type=" &#x9; " src="/unused-blank.js"></script>' +
+        '<script language="javascript " src="/unused-lang-trail.js"></script>' +
+        '<script language=" javascript" src="/unused-lang-lead.js"></script>' +
+        '<script language=" " src="/unused-lang-blank.js"></script>' +
+        '<script>window.done = true;</script>' +
+        '</body></html></xsl:template></xsl:stylesheet>',
+    }),
+  );
+  await page.goto('/scripts-ws.xml');
+  await expect.poll(() => page.evaluate(() => (window as { done?: boolean }).done)).toBe(true);
+  expect(await page.evaluate(() => (window as unknown as { order: string[] }).order)).toEqual([
+    'empty',
+    'after-empty',
+    'padded',
+    'after-padded',
+    'lang-empty',
+    'after-lang-empty',
+    'lang',
+    'after-lang',
+  ]);
+  expect(errors).toEqual([]);
+});

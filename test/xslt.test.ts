@@ -367,3 +367,43 @@ test('wildcard function name is rejected as an XPath syntax error', () => {
   );
   expect(code(() => compileStylesheet(s))).toBe(Code.XPathSyntax);
 });
+
+// Scanning on after the first unclosed brace takes quadratic time, ten seconds or more here.
+test('an attribute value template with many unclosed braces is rejected quickly', () => {
+  const doc = sheet('<p title=""/>');
+  const p = doc.getElementsByTagName('p')[0];
+  expect(p).toBeDefined();
+  for (const bad of [
+    `{${'"{"'.repeat(40_000)}`,
+    `{${"'{'".repeat(40_000)}`,
+    '{!'.repeat(40_000),
+    '{"unclosed}',
+    "{'unclosed}",
+  ]) {
+    (p as Element).setAttribute('title', bad);
+    expect(code(() => compileStylesheet(doc))).toBe(Code.BadAvt);
+  }
+}, 2000);
+
+test('attribute value template edge cases', () => {
+  const attr = (value: string) => {
+    const doc = sheet('<p title=""/>');
+    const p = doc.getElementsByTagName('p')[0];
+    expect(p).toBeDefined();
+    (p as Element).setAttribute('title', value);
+    return doc;
+  };
+  const render = (value: string) =>
+    transform(attr(value), source).firstElementChild?.getAttribute('title');
+
+  expect(render('')).toBe('');
+  expect(render('{{a}}')).toBe('{a}');
+  expect(render('{{{1}}}')).toBe('{1}');
+  expect(render(`{"a}'b"}`)).toBe("a}'b");
+  expect(render(`{'a}"b'}`)).toBe('a}"b');
+
+  expect(code(() => compileStylesheet(attr('{}')))).toBe(Code.XPathSyntax);
+  for (const bad of ['{', '}', '{{{', '}}}']) {
+    expect(code(() => compileStylesheet(attr(bad)))).toBe(Code.BadAvt);
+  }
+});
